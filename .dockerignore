@@ -1,0 +1,15 @@
+# Avoid copying large or sensitive data into the image
+.git
+__pycache__
+*.pyc
+*.pyo
+.pytest_cache
+*.egg-info
+.venv
+venv
+env
+generated
+ai_resilient_problems
+*.xlsx
+*.docx
+.DS_Store

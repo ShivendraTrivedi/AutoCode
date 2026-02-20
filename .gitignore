@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+env/
+*.egg-info/
+.eggs/
+dist/
+build/
+
+# IDE / OS
+.idea/
+.vscode/
+*.swp
+.DS_Store
+
+# Project outputs (optional: remove if you want to track generated problems)
+generated/
+ai_resilient_problems/
+*.xlsx
+*.docx
+
+# Secrets: if you don't want to commit API keys, uncomment:
+# config.yaml
+
+# Misc
+.pytest_cache/
+*.log

@@ -1,0 +1,14 @@
+# Render Blueprint: AutoCode web service (free tier)
+# See docs: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: autocode
+    runtime: docker
+    plan: free
+    healthCheckPath: /api
+    # Build from repo root Dockerfile; start uses Dockerfile CMD (uvicorn with $PORT)
+    envVars:
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false

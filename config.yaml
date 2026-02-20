@@ -1,0 +1,39 @@
+checker:
+  num_candidates: 3
+  num_scenarios: 40
+executor:
+  lang: cpp
+  memory_limit_mb: 512
+  timeout_sec: 5
+generator:
+  exhaustive_max_n: 8
+  memory_limit_mb: 256
+  random_num_cases: 100
+  target_test_set_size: 50
+  time_limit_sec: 2
+  tle_num_cases: 20
+interactor:
+  num_candidates: 3
+  num_mutants: 5
+llm:
+  # Switch provider: openai | anthropic | mock
+  provider: anthropic
+  # OpenAI (when provider: openai)
+  api_key_env: OPENAI_API_KEY
+  model: gpt-4o
+  # Anthropic (when provider: anthropic)
+  anthropic_api_key_env: ANTHROPIC_API_KEY
+  # Set ANTHROPIC_API_KEY in environment (or use provider: mock for testing)
+  anthropic_model: claude-sonnet-4-20250514
+  max_retries: 3
+  timeout_sec: 120
+problem_gen:
+  dual_verify_timeout_brute_sec: 10
+  seed_difficulty_max: 2200
+  # Temperature for problem generation (higher = more unique/varied problems; 0.85 recommended)
+  temperature: 0.85
+validator:
+  num_candidates: 3
+  num_eval_cases: 40
+  num_near_valid_cases: 30
+  num_valid_cases: 10

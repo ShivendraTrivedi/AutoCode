@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AutoCode – Problem Generator</title>
+  <style>
+    :root {
+      --bg: #0f1419;
+      --surface: #1a2332;
+      --border: #2d3a4d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #58a6ff;
+      --success: #3fb950;
+      --danger: #f85149;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 24px;
+      min-height: 100vh;
+    }
+    .container { max-width: 720px; margin: 0 auto; }
+    h1 { font-size: 1.5rem; margin-bottom: 24px; }
+    .form-row { margin-bottom: 16px; }
+    label { display: block; margin-bottom: 6px; color: var(--muted); font-size: 0.875rem; }
+    select, input[type="number"] {
+      width: 100%;
+      padding: 10px 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 1rem;
+    }
+    select:focus, input:focus { outline: none; border-color: var(--accent); }
+    button {
+      padding: 12px 24px;
+      background: var(--accent);
+      color: var(--bg);
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { filter: brightness(1.1); }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .log-box {
+      margin-top: 24px;
+      padding: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      min-height: 200px;
+      max-height: 400px;
+      overflow-y: auto;
+      font-family: ui-monospace, monospace;
+      font-size: 0.8125rem;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .log-box .line { margin: 4px 0; }
+    .pct {
+      display: inline-block;
+      margin-top: 8px;
+      padding: 4px 10px;
+      background: var(--border);
+      border-radius: 6px;
+      font-weight: 600;
+    }
+    .pct.done { background: var(--success); color: var(--bg); }
+    .results {
+      margin-top: 16px;
+      padding: 16px;
+      background: var(--surface);
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    .results h3 { font-size: 1rem; margin-bottom: 8px; }
+    .results ul { margin: 0; padding-left: 20px; color: var(--muted); font-size: 0.875rem; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>AutoCode – Problem Generator</h1>
+    <form id="form">
+      <div class="form-row">
+        <label for="topic">Topic</label>
+        <select id="topic" name="topic" required>
+          <option value="">Select a topic…</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label for="difficulty">Difficulty (Codeforces-style)</label>
+        <select id="difficulty" name="difficulty" required>
+          <option value="">Select difficulty…</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label for="quantity">Quantity (number of problems to generate)</label>
+        <input type="number" id="quantity" name="quantity" min="1" max="10" value="1" />
+      </div>
+      <div class="form-row">
+        <button type="submit" id="submitBtn">Generate</button>
+        <span class="pct" id="pct" style="display: none;">0%</span>
+      </div>
+    </form>
+    <div class="log-box" id="log" role="log"></div>
+    <div class="results" id="results" style="display: none;"></div>
+  </div>
+  <script>
+    const API_BASE = '';
+    const topicSelect = document.getElementById('topic');
+    const difficultySelect = document.getElementById('difficulty');
+    const quantityInput = document.getElementById('quantity');
+    const submitBtn = document.getElementById('submitBtn');
+    const logEl = document.getElementById('log');
+    const pctEl = document.getElementById('pct');
+    const resultsEl = document.getElementById('results');
+
+    async function loadOptions() {
+      const res = await fetch(API_BASE + '/api/topics');
+      const data = await res.json();
+      data.topics.forEach(g => {
+        const optgroup = document.createElement('optgroup');
+        optgroup.label = g.group;
+        g.options.forEach(o => {
+          const opt = document.createElement('option');
+          opt.value = opt.textContent = o;
+          optgroup.appendChild(opt);
+        });
+        topicSelect.appendChild(optgroup);
+      });
+      data.difficulties.forEach(d => {
+        const opt = document.createElement('option');
+        opt.value = d.value;
+        opt.textContent = d.label;
+        difficultySelect.appendChild(opt);
+      });
+    }
+
+    function addLog(line) {
+      const p = document.createElement('div');
+      p.className = 'line';
+      p.textContent = line;
+      logEl.appendChild(p);
+      logEl.scrollTop = logEl.scrollHeight;
+    }
+
+    function setPct(pct, done) {
+      pctEl.style.display = 'inline-block';
+      pctEl.textContent = Math.round(pct * 100) + '%';
+      pctEl.classList.toggle('done', !!done);
+    }
+
+    function showResults(job) {
+      if (!job.results || job.results.length === 0) return;
+      resultsEl.style.display = 'block';
+      resultsEl.innerHTML = '<h3>Generated problems</h3><ul>' +
+        job.results.map((r, i) =>
+          `<li>Problem ${i + 1}: ${r.test_cases_count} test cases, languages: ${(r.solutions_by_lang || []).join(', ')}</li>`
+        ).join('') + '</ul>';
+    }
+
+    document.getElementById('form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const topic = topicSelect.value.trim();
+      const difficulty = difficultySelect.value.trim();
+      const quantity = parseInt(quantityInput.value, 10) || 1;
+      if (!topic || !difficulty || quantity < 1 || quantity > 10) return;
+
+      submitBtn.disabled = true;
+      logEl.innerHTML = '';
+      resultsEl.style.display = 'none';
+      setPct(0, false);
+
+      try {
+        const res = await fetch(API_BASE + '/api/generate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ topic, difficulty, quantity })
+        });
+        const job = await res.json();
+        addLog('Job started: ' + job.job_id);
+        setPct(job.completeness, job.status === 'completed');
+
+        const poll = setInterval(async () => {
+          try {
+            const r = await fetch(API_BASE + '/api/jobs/' + job.job_id);
+            if (!r.ok) {
+              clearInterval(poll);
+              submitBtn.disabled = false;
+              addLog('Job no longer available (server may have restarted). Please try again.');
+              return;
+            }
+            const j = await r.json();
+            logEl.innerHTML = '';
+            (j.log || []).forEach(addLog);
+            setPct(j.completeness, j.status === 'completed');
+            if (j.status === 'completed' || j.status === 'failed') {
+              clearInterval(poll);
+              submitBtn.disabled = false;
+              showResults(j);
+            }
+          } catch (err) {
+            clearInterval(poll);
+            submitBtn.disabled = false;
+            addLog('Error polling job: ' + err.message);
+          }
+        }, 1500);
+      } catch (err) {
+        addLog('Error: ' + err.message);
+        submitBtn.disabled = false;
+        setPct(0, false);
+      }
+    });
+
+    loadOptions();
+  </script>
+</body>
+</html>
