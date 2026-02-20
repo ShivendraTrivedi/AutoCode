@@ -110,8 +110,11 @@ class AnthropicClient(BaseLLM):
         }
         if system:
             kwargs["system"] = system
-        resp = client.messages.create(**kwargs)
-        text = resp.content[0].text if resp.content else ""
+        # Use streaming + get_final_message() to avoid "Streaming is required for operations
+        # that may take longer than 10 minutes" on long one-call problem generation.
+        with client.messages.stream(**kwargs) as stream:
+            message = stream.get_final_message()
+        text = message.content[0].text if message.content else ""
         return text.strip()
 
 
